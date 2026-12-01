@@ -11,13 +11,14 @@ The `metal-loadbalancer-controller` is designed to work in an IPv6 only environm
 ## Controller
 
 The controller component has the following responsibilities:
-- Watches for changes in `Service` resources of type `LoadBalancer` and uses the `ClusterIP` of a `Service` and patches the `LoadBalancer` status using this `ClusterIP`.
+- Watches for changes in `Service` resources of type `LoadBalancer` and copies the `Service`'s IPv6 `ClusterIP` into `Service.status.loadBalancer.ingress`.
 
-The `metal-load-balancer-controller` does not manage pod CIDRs. See [Pod CIDR Assignment](/baremetal/kubernetes/cloud-controller-manager#pod-cidr-assignment)
-for the corresponding functionality in the bare-metal Cloud Controller Manager.
+The controller does not assign Node pod CIDRs. Optional pod CIDR assignment is implemented by the separate
+`cloud-provider-metal` Node reconciler and is controlled by its `--pod-prefix-size` flag. See
+[Pod CIDR Assignment](/baremetal/kubernetes/cloud-controller-manager#pod-cidr-assignment) for details.
 
 ## Metalbond-Speaker
 
-The speaker is typically deployed as a `DaemonSet` in a bare metal cluster. It is responsible for announcing
-the load balancer IP address to the `metalbond` service, which acts as a route reflector to the bare metal servers.
-The speaker can be configured to which `VNI` the load balancer IP address should be announced.
+The speaker is typically deployed as a `DaemonSet` in a bare metal cluster. For each `LoadBalancer` Service, it announces
+`Service.spec.clusterIP` as an IPv6 `/128` route to `metalbond`, using the speaker's configured node address as the next hop.
+The `--vni`, `--metalbond-server`, and `--node-address` flags configure the announcement.

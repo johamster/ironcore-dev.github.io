@@ -3,9 +3,13 @@
 This document describes the discovery and first boot process for bare metal servers in IronCore's bare metal automation.
 The goal here is to provide a clear understanding of how bare metal servers are discovered and prepared for provisioning.
 
+::: warning Version-specific discovery flow
+The registry, `metalprobe`, and `Initial`/`Discovery` lifecycle described below applies to `metal-operator` v0.7.x through v0.8.0. Current post-v0.8 development source has removed this built-in flow: Servers start in `Available` (or `Reserved` when created with a claim), and an external discovery or inventory controller must provide any required initialization gating. Do not use the legacy discovery controller flags or lifecycle description with those newer deployments.
+:::
+
 ## Server Discovery 
 
-The `metal-operator` supports two types of server discovery:
+In these versions, the `metal-operator` supports two types of server discovery:
 1. **DHCP-based discovery**: This method uses [FeDHCP](https://github.com/ironcore-dev/fedhcp) to discover servers based
 on their DHCP requests. 
 2. **BMC-based discovery**: This method uses the Baseboard Management Controller (BMC) to discover servers managed by a BMC.
@@ -43,6 +47,8 @@ spec:
   ip: 192.168.100.10
 ```
 
+The standalone `Endpoint` resource and `BMC.spec.endpointRef` are deprecated as of v0.8.0. For new configurations, specify the MAC address and IP inline with `BMC.spec.access`, as shown in the [BMC-based discovery example](#bmc-based-discovery), instead of creating a separate `Endpoint`.
+
 3. The `EndpointReconciler` watches for changes to the `Endpoint` and looks up the MAC address in the [MACAddress database](https://ironcore-dev.github.io/metal-operator/concepts/endpoints.html#configuration)
 to find a matching MAC address prefix and derive from that the initial credentials, protocol, and other information needed to create a BMC resource.
 4. If a MAC address prefix is found in the database, the `EndpointReconciler` creates a `BMC` and `BMCSecret` resource.
@@ -78,7 +84,7 @@ kind: Server
 metadata:
   name: my-server
 spec:
-  uuid: "123e4567-e89b-12d3-a456-426614174000"
+  systemUUID: "123e4567-e89b-12d3-a456-426614174000"
   power: "Off"
   bmcRef:
     name: my-bmc
@@ -164,10 +170,10 @@ additional information about the server. This image can also be configured in th
    - It serves the necessary Ignition files for the server to boot and configure itself.
 As soon as everything is ready to be served, the `boot-operator` will set the status of the `ServerBootConfiguration` to `Ready`.
    
-3. `Server` with a `spec.Power` set to `On` and a `ServerBootConfiguration` in `Ready` state will trigger the server to boot.
+3. `Server` with `spec.power` set to `On` and a `ServerBootConfiguration` in `Ready` state will trigger the server to boot.
    - The server will boot using the iPXE or HTTP boot configuration served by the `boot-operator`.
    - The server will then apply the Ignition configuration and start the `metalprobe` image to gather additional information about the server.
-   - The `metalprobe` will report to a [registry endpoint](https://github.com/ironcore-dev/metal-operator/tree/main/internal/registry) the
+   - The `metalprobe` will report to a [registry endpoint](https://github.com/ironcore-dev/metal-operator/tree/v0.8.0/internal/registry) the
 extracted information about the server, which will be used by the `ServerReconciler` to update the `Server` status information and set the `Server`
 state to `Available` if all expected information is available.
 

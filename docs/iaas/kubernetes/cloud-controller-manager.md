@@ -27,10 +27,11 @@ Below is the detailed explanation on how APIs are implemented by `cloud-provider
 
 The `InstanceMetadata` method returns metadata of a node instance, which includes:
 
-- `ProviderID`: Provider is combination of ProviderName(Which is nothing but set to `IronCore`)
-- `InstanceType`: InstanceType is set to referencing MachineClass name by the instance.
-- `NodeAddresses`: Node addresses are calculated from the IP information available from NetworkInterfaces of the machine.
-- `Zone`: Zone is set to referenced MachinePool name.
+- `ProviderID`: Preserves `node.spec.providerID` when it is already set. Otherwise, the provider ID is `ironcore://<ironcore-namespace>/<machine-name>`; the provider name is lowercase `ironcore`.
+- `InstanceType`: Set to the name of the Machine's referenced `MachineClass`.
+- `NodeAddresses`: NetworkInterface status IPs become `InternalIP` addresses, and a NetworkInterface `VirtualIP` becomes an `ExternalIP` address.
+- `Zone`: Read from the referenced MachinePool's `topology.ironcore.dev/zone` label. If that label is absent, the MachinePool name is used as a fallback.
+- `Region`: Read from the MachinePool's `topology.ironcore.dev/region` label, when present.
 
 
 ## Load Balancing for Services of Type LoadBalancer
@@ -42,25 +43,29 @@ explanation on how APIs are implemented in IronCore cloud-provider.
 
 ### GetLoadBalancerName
 
-- The `GetLoadBalancerName` method returns the LoadBalancer name based on the service name.
+- `GetLoadBalancerName` first preserves an existing legacy name of the form `<cluster-name>-<service-name>-<first-service-uid-segment>` when that LoadBalancer exists.
+- Otherwise, the name is the Service UID with all hyphens removed. Service annotations record the cluster name and the Service name, namespace, and UID.
 
 ### Ensure LoadBalancer
 
-- The `EnsureLoadBalancer` method gets the LoadBalancer name based on service name.
-- It checks if an IronCore LoadBalancer object already exists. If not, it gets the `port`, `protocol`, and `ipFamily` information from the service and creates a new LoadBalancer object in IronCore.
-- The newly created LoadBalancer is associated with the Network reference provided in the cloud configuration.
-- A LoadBalancerRouting object is then created with the destination IP information retrieved from the nodes (note: LoadBalancerRouting is an internal object in IronCore). This information is used at the IronCore API level to describe the explicit targets in a pool that traffic is routed to.
-- IronCore supports two types of LoadBalancer: `Public` and `Internal`. If the LoadBalancer needs to be of type Internal, you must set the `service.beta.kubernetes.io/ironcore-load-balancer-internal` annotation to true. Otherwise it is considered public.
+- `EnsureLoadBalancer` resolves the name using the legacy-compatible rules above and applies the IronCore `LoadBalancer` with the Service's ports, protocols, IP families, and the Network reference from the cloud configuration.
+- With `--use-nic-selector=true` (the default), the LoadBalancer selects NetworkInterfaces carrying the `kubernetes.io/cluster: <cluster-name>` label. IronCore reconciles the routing; the CCM does not create a `LoadBalancerRouting` in this mode.
+- With `--use-nic-selector=false`, the CCM applies and maintains a `LoadBalancerRouting` containing the IP addresses of the Nodes' NetworkInterfaces in the configured Network.
+- IronCore supports `Public` and `Internal` load balancers. Setting the `service.beta.kubernetes.io/ironcore-load-balancer-internal: "true"` annotation selects `Internal`; otherwise the type is `Public`. Changing an existing LoadBalancer's type causes the CCM to replace it.
+- An internal LoadBalancer requires `prefixName` in the cloud configuration. The CCM requests an IP from an ephemeral Prefix whose parent is that configured Prefix.
+- The returned Service ingress status is populated from the IronCore LoadBalancer's `status.ips` after the required addresses have been allocated.
 
 ### Update LoadBalancer
 
-- The `UpdateLoadBalancer` method gets the LoadBalancer and LoadBalancerRouting objects based on service name.
-- If there is any change in the nodes (added/removed), the LoadBalancerRouting destinations are updated.
+- `UpdateLoadBalancer` resolves the LoadBalancer using the same legacy-compatible naming rules.
+- When NIC-selector mode is disabled, it updates the `LoadBalancerRouting` destinations from the current Nodes.
+- In NIC-selector mode, destination routing is delegated to IronCore and the CCM does not update a `LoadBalancerRouting`.
 
 
 ### Delete LoadBalancer
 
-- The `EnsureLoadBalancerDeleted` method gets the LoadBalancer name based on service name, checks if it exists, and deletes it.
+- `EnsureLoadBalancerDeleted` resolves the same name, deletes the LoadBalancer, and waits for deletion. An already-missing LoadBalancer is treated as successfully deleted.
+- The managed `LoadBalancerRouting` has the LoadBalancer as its owner and is garbage-collected with it when explicit routing is used.
 
 ## Managing Routes
 

@@ -29,6 +29,4 @@ The current implementation of the bare metal management in IronCore requires the
 - A management server in the out-of-band network that can communicate with the bare metal servers.
 - A Kubernetes cluster setup on this management server.
 
-::: info
-The bootstrap of this management server and the Kubernetes cluster will be covered in a later version of this documentation.
-:::
+For a step-by-step environment setup, see the [management cluster bootstrap guide](/guides/mgmt-cluster-bootstrap). Its pinned `metal-operator` v0.7.x instructions are version-specific; consult the component documentation before using them with later releases.

@@ -14,7 +14,7 @@ The Gardener integration with IronCore consists of two main components that work
 
 ### Gardener Extension Provider for IronCore
 
-The [Gardener Extension Provider for IronCore](https://github.com/ironcore-dev/gardener-extension-provider-ironcore) contains a set of webhooks and controllers for reconciling IronCore-specific resources of `type: IronCore` that are created by Gardener during the cluster provisioning flow.
+The [Gardener Extension Provider for IronCore](https://github.com/ironcore-dev/gardener-extension-provider-ironcore) contains a set of webhooks and controllers for reconciling IronCore-specific resources of `type: ironcore` that are created by Gardener during the cluster provisioning flow.
 
 The extension primarily reconciles `Infrastructure`, `ControlPlane`, and `Worker` resources, translating Gardener's cluster specifications into IronCore API calls for infrastructure management.
 

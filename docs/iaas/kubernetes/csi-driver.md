@@ -13,15 +13,15 @@ plugin that bridges the gap between Kubernetes storage management and IronCore's
 
 The core components of the IronCore CSI driver include:
 
-- **CSI Controller Plugin**: Runs as a deployment in the Kubernetes cluster and handles volume provisioning, deletion, and attachment operations
-- **CSI Node Plugin**: Runs as a DaemonSet on each Kubernetes node and manages volume mounting and unmounting operations
+- **CSI Controller Plugin**: Runs as a StatefulSet in the Kubernetes cluster and handles volume provisioning, deletion, attachment, snapshots, and controller-side expansion
+- **CSI Node Plugin**: Runs as a DaemonSet on each Kubernetes node and manages volume staging, mounting, unmounting, and filesystem expansion
 
 ## `StorageClass` Configuration
 
 The CSI driver supports various storage class parameters for customizing volume provisioning:
 
-- **Volume Type**: Specifies the type of volume to be created (e.g., standard, high-performance).
-- **AllowVolumeExpansion**: This specifies that the `Volume` can be resized if set to `true` and the respective volume Type has `ResizePolicy` set to `ExpandOnly`. 
+- **`parameters.type`**: Specifies the name of the IronCore `VolumeClass` used to create the volume.
+- **`allowVolumeExpansion`**: Allows Kubernetes to request expansion when set to `true`. The referenced `VolumeClass` must also have its `resizePolicy` set to `ExpandOnly`.
 
 ### Volume Management
 
@@ -35,10 +35,10 @@ The CSI driver integrates with IronCore's `storage` API to provide:
 
 On each Kubernetes node, the CSI driver:
 
-- Manages the mounting and unmounting of volumes
-- Handles volume formatting and filesystem operations
-- Ensures proper volume permissions and access control
-- Manages volume attachment and detachment operations
+- Formats and mounts attached devices at the staging path
+- Bind-mounts staged volumes into workload target paths
+- Unmounts workload and staging paths and removes their directories
+- Expands the filesystem after controller-side volume expansion
 
 ## Volume Lifecycle Management
 
@@ -56,29 +56,24 @@ explanation of how the APIs are implemented in the IronCore CSI driver for diffe
 ### Volume Deletion
 
 - The `DeleteVolume` method is called when a PersistentVolume is deleted
-- Retrieves the volume using the volume ID
-- Performs cleanup operations if necessary
-- Deletes the Volume object from IronCore
-- Ensures all associated resources are properly cleaned up
+- Deletes the IronCore `Volume` named by the CSI volume ID
+- Treats an already-missing `Volume` as successfully deleted, making the operation idempotent
+- Returns an error for other deletion failures
 
 ## Node Operations
 
 The CSI driver runs as a node plugin on each Kubernetes node to handle volume mounting and unmounting operations.
 
-### Volume Publishing
+### Volume Staging and Publishing
 
-- The `NodePublishVolume` method is called when a volume needs to be mounted on a node
-- Validates the volume capabilities and access mode
-- Creates the necessary mount point on the node
-- Mounts the volume using the appropriate filesystem
-- Sets up the required permissions and mount options
+- `NodeStageVolume` locates the device using the `deviceName` returned during controller publication, then formats it if necessary and mounts it at the staging path with the requested filesystem and mount options.
+- `NodePublishVolume` creates the workload target path if needed and bind-mounts the staged path there. Read-only and other requested mount options are applied.
 
-### Volume Unpublishing
+### Volume Unpublishing and Unstaging
 
-- The `NodeUnpublishVolume` method is called when a volume needs to be unmounted from a node
-- Unmounts the volume from the specified mount point
-- Cleans up any temporary files or directories
-- Ensures the volume is properly detached from the node
+- `NodeUnpublishVolume` unmounts the workload target path if it is still mounted and removes that directory. It does not detach the IronCore volume from the machine.
+- `NodeUnstageVolume` separately unmounts the staging path and removes that directory.
+- Controller detachment is performed by `ControllerUnpublishVolume`, not by either node operation.
 
 ## Controller Operations
 
@@ -86,24 +81,21 @@ The CSI driver also runs as a controller plugin to manage volume provisioning an
 
 ### Volume Attachment
 
-- The `ControllerPublishVolume` method is called when a volume needs to be attached to a node
-- Validates the node information and volume capabilities
-- Attaches the Volume to the specified node
-- Returns the device path that will be used for mounting
+- `ControllerPublishVolume` resolves the CSI node ID to the same-named IronCore `Machine`.
+- It adds a volume attachment named `<volume-id>-attachment` to `Machine.spec.volumes` if that attachment is not already present.
+- After validating the attachment and device, it returns the `deviceName` in the CSI publish context. The node plugin uses this value as the device path for staging.
 
 ### Volume Detachment
 
-- The `ControllerUnpublishVolume` method is called when a volume needs to be detached from a node
-- Detaches the volume from the specified node
-- Performs any necessary cleanup operations
-- Ensures the volume is properly detached before returning
+- `ControllerUnpublishVolume` removes the `<volume-id>-attachment` entry from the same-named Machine's `spec.volumes` if it is present.
+- The operation succeeds without changing a Machine when the corresponding Kubernetes Node no longer exists.
+- Node unpublishing and unstaging handle only local mounts; they do not perform this Machine update.
 
 ## Volume Expansion
 
-The CSI driver supports online volume expansion (if allowed by the `StorageClass`), allowing volumes to be resized without downtime.
+The CSI driver supports expansion when allowed by the `StorageClass` and the referenced `VolumeClass` has `resizePolicy: ExpandOnly`. Expansion is performed in two CSI stages:
 
-- The `ExpandVolume` method is called when a volume needs to be resized
-- Validates the new size and volume capabilities
-- Resizes the Volume in IronCore
-- Updates the filesystem if necessary
-- Returns the new size of the volume
+- `ControllerExpandVolume` validates that the requested size is not smaller than the current size, patches the IronCore `Volume` storage request, and responds with `nodeExpansionRequired: true`.
+- `NodeExpandVolume` then resizes the filesystem on the node and returns the resulting device capacity.
+
+The controller response requires node-side expansion, so controller expansion alone does not complete filesystem resizing. Whether expansion can be performed without workload disruption also depends on the volume runtime, filesystem, and workload; the CSI driver does not guarantee downtime-free expansion.

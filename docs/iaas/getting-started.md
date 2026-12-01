@@ -19,7 +19,15 @@ The fastest way to get started with IronCore IaaS is to run it locally inside a 
 - curl
 - make 
 - go
-- docker
+- docker (recommended) or podman
+
+On Linux, the following kernel options must also be enabled, at least as modules (`=m`):
+
+- `CONFIG_LWTUNNEL`
+- `CONFIG_LWTUNNEL_BPF`
+- `CONFIG_IPV6_TUNNEL`
+
+Most modern Linux distributions enable these options by default. Minimal installations and the default WSL2 kernel may require a custom kernel or module loading.
 
 ### Installation
 
@@ -35,10 +43,15 @@ To start the IronCore stack you simply run:
 make up
 ```
 
-Inside the `ironcore-in-a-box` directory. This will create a `kind` cluster and deploy all necessary parts to run 
-IronCore IaaS.
+Inside the `ironcore-in-a-box` directory. This will create a `kind` cluster and deploy the IronCore IaaS stack. By default, storage is not deployed. To include Ceph storage and enable IronCore volumes, use:
 
-For Linux users, everything should work out of the box. Please consult the project [README](https://github.com/ironcore-dev/ironcore-in-a-box/blob/main/README.md) 
+```shell
+make up-storage
+```
+
+The storage-enabled setup creates a loop device on the host running the kind container. Follow the project's storage cleanup instructions when removing the environment.
+
+For Linux users with the required kernel options enabled, everything should work out of the box. Please consult the project [README](https://github.com/ironcore-dev/ironcore-in-a-box/blob/main/README.md)
 for more details on how to run the stack on macOS or Windows.
 
 ### Usage

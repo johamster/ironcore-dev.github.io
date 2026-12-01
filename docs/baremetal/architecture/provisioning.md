@@ -1,8 +1,7 @@
 # Server Provisioning
 
 This section describes how the provisioning of bare metal servers is handled in IronCore's bare metal automation. 
-In the [discovery section](/baremetal/architecture/discovery) you can find how servers are discovered and first-time
-booted and how they transition into an `Available` state. This section focuses on the provisioning process and how
+For `metal-operator` v0.7.x through v0.8.0, the [discovery section](/baremetal/architecture/discovery) describes how servers are discovered and first-time booted before transitioning into an `Available` state. Current post-v0.8 development source instead starts unclaimed Servers directly in `Available`. This section focuses on the provisioning process and how
 you can use a Server resource to provision a custom operating system and automate the software installation on
 a server.
 

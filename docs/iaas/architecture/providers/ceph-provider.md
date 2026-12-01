@@ -1,7 +1,6 @@
 # `ceph-provider` 
 
-The [`ceph-provider`](https://github.com/ironcore-dev/ceph-provider) contains two implementors of the 
-[IronCore `VolumeRuntime`](/iaas/architecture/runtime-interface#volumeruntime-interface) interface:
+The [`ceph-provider`](https://github.com/ironcore-dev/ceph-provider) contains two implementations of IronCore Runtime Interface (IRI) runtimes:
 - `ceph-volume-provider`: Implements the `VolumeRuntime` interface to manage volumes in a Ceph cluster.
 - `ceph-bucket-provider`: Implements the `BucketRuntime` interface to manage object storage buckets in a Ceph cluster.
 

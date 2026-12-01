@@ -6,23 +6,33 @@ resources. The [cloud provider interface](https://github.com/kubernetes/cloud-pr
 is implemented in the [`cloud-provider-metal`](https://github.com/ironcore-dev/cloud-provider-metal) repository.
 Here is more detail on how these APIs are implemented in the IronCore bare metal cloud-provider for different objects.
 
-## Node Lifecycle
+The provider implements `InstancesV2` and also runs ServerClaim and Node reconcilers. Its binary is `metal-cloud-controller-manager`, and its cloud-provider name is lowercase `metal`. It does **not** enable the `Instances`, `LoadBalancer`, `Routes`, `Zones`, or `Clusters` cloud-provider interfaces.
 
-### InstanceExists
+The cloud config requires `clusterName`. The `networking.configureNodeAddresses` setting controls address assignment; `networking.ipamKind` optionally selects Cluster API `IPAddress` objects as the address source. Use `--metal-kubeconfig` to access the management cluster and `--metal-namespace` to override its namespace. Without a kubeconfig flag, the provider uses in-cluster credentials and the `NAMESPACE` environment variable.
 
-The `InstanceExists` method checks if a node with the given name exists in the cloud provider. In IronCore bare metal, a Node
-is represented by a ServerClaim object. The `InstanceExists` method checks if a ServerClaim with the given name exists.
+## Instance Existence and Shutdown
 
-### InstanceShutdown
+The provider resolves the `ServerClaim` from `node.spec.providerID`. Before a provider ID is assigned, it can match a claim by comparing `node.status.nodeInfo.systemUUID` with the referenced Server's `spec.systemUUID`.
 
-The `InstanceShutdown` method checks if a node with the given name is shut down in the cloud provider. Here, the instance controller
-checks if the ServerClaim and the claimed Server object are in the `PowerOff` state.
+- `InstanceExists` reports whether the Node's `ServerClaim` can be found.
+- `InstanceShutdown` reads the referenced Server's `status.powerState` and reports shutdown when it is `Off`.
 
-### InstanceMetadata
+## Instance Metadata
 
-The `InstanceMetadata` method retrieves the metadata of a node with the given name. In IronCore bare metal, this method retrieves
-the topology labels from a Server object that is claimed by the ServerClaim of the node. Additional labels of the
-Server object are also added to the Node object.
+`InstanceMetadata` provides the following information:
+
+- `ProviderID`: Preserves `node.spec.providerID` when set. Otherwise, it uses `metal://<metal-namespace>/<server-claim-name>`.
+- `InstanceType`: Read from the Server's `metal.ironcore.dev/instance-type` label.
+- `Zone` and `Region`: Read from the standard `topology.kubernetes.io/zone` and `topology.kubernetes.io/region` labels on the Server.
+- `AdditionalLabels`: Contains the Server's labels.
+
+During metadata reconciliation, the provider adds `kubernetes.io/cluster: <clusterName>` to the ServerClaim. It also keeps the claim powered off while the Node has a `metal.ironcore.dev/power-off` annotation with any value; without that annotation, it ensures that a powered-off claim is requested to power on.
+
+### Node Addresses
+
+Address assignment is skipped unless `networking.configureNodeAddresses` is enabled. Without a configured `ipamKind`, the provider first uses `metadata.metal.ironcore.dev/prefix` on the Server, selecting the first usable host IP from that prefix. If that annotation is absent or invalid, it falls back to IPs in the Server's network-interface status.
+
+When `ipamKind` selects Cluster API `IPAddress` resources, the provider retrieves addresses allocated through the ServerClaim's labeled `IPAddressClaim` objects.
 
 ## Pod CIDR Assignment
 
@@ -35,7 +45,13 @@ For a Node with an empty `spec.podCIDR`, the reconciler:
 1. Retrieves the claimed `Server` and reads its `metadata.metal.ironcore.dev/prefix` annotation, which specifies the prefix
    assigned to the Server in CIDR notation.
 1. Derives a pod prefix with the size configured by `--pod-prefix-size` and validates that it is contained within the Server's prefix.
-1. Patches the Node's `spec.podCIDR` and `spec.podCIDRs` fields with the derived pod CIDR.
+1. Patches the Node's `spec.podCIDR` and appends the derived pod CIDR to `spec.podCIDRs`.
 
 The reconciler does not overwrite an existing `spec.podCIDR`. If the claimed Server or its prefix annotation is unavailable,
 the reconciler leaves the pod CIDR unset.
+
+This behavior belongs to `cloud-provider-metal`, not the metal load-balancer controller.
+
+## Load Balancing for Services of Type LoadBalancer
+
+Load balancing is provided by the separate [metal-loadbalancer-controller](/baremetal/kubernetes/metal-loadbalancer-controller). The `cloud-provider-metal` LoadBalancer interface is disabled, and it does not annotate Services or allocate their ingress IPs.

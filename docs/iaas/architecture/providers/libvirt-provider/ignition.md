@@ -1,6 +1,10 @@
 # Ignition
 
-The following is a minimal Ignition configuration that contains everything libvirt-provider-specific to get the service up and running.
+::: warning Legacy example — not valid for Fedora CoreOS
+The example below declares `variant: fcos` but uses Debian/Ubuntu tools such as `apt-get` and Debian-specific users. Fedora CoreOS does not provide `apt-get`, so **do not apply this configuration unchanged**. The package-installation and user-management steps must be adapted to the host operating system before the example can be used.
+:::
+
+The following is a legacy, incomplete Ignition example for libvirt-provider-specific host setup. A tested Fedora CoreOS replacement for the package-installation steps is not yet provided.
 
 ```yaml
 variant: fcos
