@@ -97,7 +97,15 @@ export default defineConfig({
     ],
 
     editLink: {
-      pattern: 'https://github.com/ironcore-dev/ironcore-dev.github.io/blob/main/docs/:path',
+      pattern: ({ filePath, params }) => {
+        if (filePath === 'iaas/api-references/[group].md' && params?.group) {
+          return `https://github.com/ironcore-dev/ironcore/blob/main/docs/api-reference/${params.group}.md`
+        }
+        if (filePath === 'baremetal/api-references/[group].md' && params?.group) {
+          return `https://github.com/ironcore-dev/${params.group}/blob/main/docs/api-reference/api.md`
+        }
+        return `https://github.com/ironcore-dev/ironcore-dev.github.io/blob/main/docs/${filePath}`
+      },
       text: 'Edit this page on GitHub'
     },
 

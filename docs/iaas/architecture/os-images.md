@@ -23,46 +23,41 @@ An example of an OCI image in IronCore can be found below:
 ```json
 {
   "schemaVersion": 2,
-  "mediaType": "application/vnd.ironcore.image.artifacts.v1+json",
+  "mediaType": "application/vnd.oci.image.manifest.v1+json",
   "config": {
     "mediaType": "application/vnd.ironcore.image.config.v1+json",
-    "digest": "sha256:configdigest1234abcd5678efgh9012ijkl3456mnop7890qrst",
+    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "size": 100
   },
   "layers": [
     {
-      "mediaType": "application/vnd.ironcore.image.disk.img",
-      "digest": "sha256:diskimgdigestabcd1234efgh5678ijkl9012mnop3456qrst7890",
+      "mediaType": "application/vnd.ironcore.image.rootfs",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "size": 1073741824
     },
     {
       "mediaType": "application/vnd.ironcore.image.kernel",
-      "digest": "sha256:kernelabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       "size": 10485760
     },
     {
       "mediaType": "application/vnd.ironcore.image.initramfs",
-      "digest": "sha256:initramfsabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
+      "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
       "size": 20971520
     },
     {
       "mediaType": "application/vnd.ironcore.image.squashfs",
-      "digest": "sha256:squashfsabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
+      "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "size": 536870912
     },
     {
-      "mediaType": "application/vnd.ironcore.image.cmdline",
-      "digest": "sha256:cmdlineabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
-      "size": 1024
-    },
-    {
       "mediaType": "application/vnd.ironcore.image.uki",
-      "digest": "sha256:ukiabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
+      "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "size": 15728640
     },
     {
       "mediaType": "application/vnd.ironcore.image.iso",
-      "digest": "sha256:isoabcd1234efgh5678ijkl9012mnop3456qrst7890uvwx1234",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
       "size": 734003200
     }
   ],
@@ -74,8 +69,9 @@ An example of an OCI image in IronCore can be found below:
 }
 ```
 
-The manifest above describes the core components of an IronCore OCI image including the root disk image, kernel, initramfs, etc.
-The `annotations` field provides metadata about the image, such as its title, variant, and architecture. 
+The manifest above describes the core components of an IronCore OCI image including the root file system, kernel, initramfs, etc.
+The `annotations` field provides metadata about the image, such as its title, variant, and architecture. The kernel
+command line is stored in the `commandLine` property of the referenced image config, not in a separate image layer.
 
 ## Multiple Architectures Images
 
@@ -90,8 +86,8 @@ Below is an example of an index manifest for a multi-architecture image:
   "mediaType": "application/vnd.oci.image.index.v1+json",
   "manifests": [
     {
-      "mediaType": "application/vnd.ironcore.image.artifacts.v1+json",
-      "digest": "sha256:ijkl9012qrst7890uvwx1234yzab5678abcd1234efgh5678mnop3456",
+      "mediaType": "application/vnd.oci.image.manifest.v1+json",
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
       "size": 2345,
       "platform": {
         "architecture": "amd64",
@@ -99,8 +95,8 @@ Below is an example of an index manifest for a multi-architecture image:
       }
     },
     {
-      "mediaType": "application/vnd.ironcore.image.artifacts.v1+json",
-      "digest": "sha256:mnop3456qrst7890uvwx1234yzab5678abcd1234efgh5678ijkl9012",
+      "mediaType": "application/vnd.oci.image.manifest.v1+json",
+      "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
       "size": 6789,
       "platform": {
         "architecture": "arm64",

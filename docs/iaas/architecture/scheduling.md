@@ -53,10 +53,10 @@ assign the correct Pool but does not guarantee that the Machine or Volume will b
 scheduling mechanism described in this [enhancement proposal](https://github.com/ironcore-dev/enhancements/blob/main/ieps/11-scheduling.md)
 should provide a more robust scheduling mechanism in the future.
 
-::: warning
-The scheduler does not account for pool health: even if a `MachinePool` reports `Ready=False` or
-`Ready=Unknown` (see [MachinePool Health](/iaas/architecture/machine-pool-health)), it remains a valid
-scheduling target and `Machine`s will still be assigned to it.
+::: info
+The scheduler only assigns `Machine`s to `MachinePool`s whose `Ready` condition exists and is `True`.
+A missing, `False`, or `Unknown` readiness condition excludes a pool from scheduling
+(see [MachinePool Health](/iaas/architecture/machine-pool-health)).
 :::
 
 ## Poollets

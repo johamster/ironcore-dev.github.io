@@ -19,7 +19,6 @@ metadata:
 spec:
   machineClassRef:
     name: machineclass-sample
-  image: my-image
   volumes:
     - name: rootdisk # first disk is the root disk
       volumeRef:
@@ -36,10 +35,9 @@ spec:
 
 - `machineClassRef` (`string`): Is a reference to the `MachineClass` of the machine.
 - `machinePoolRef` (`string`): Defines the `MachinePool` to run the `Machine` on. If empty, the IronCore scheduler will figure out an appropriate pool to run the `Machine` on.
-- `image` (`string`): Image is the optional URL providing the operating system image to memory boot the `Machine`. A detailed description of OS images can be found in the corresponding [section](/iaas/architecture/os-images).
-- `volumes` (`list`): Are list of `Volumes` attached to this machine. Here the first volume is considered as the root disk. Each volume is defined with a name and a reference to the `Volume` resource.
+- `volumes` (`list`): Is the list of volumes attached to this machine. Here the first volume is considered as the root disk. Each entry can reference an existing `Volume` with `volumeRef`, as in the example, or use another supported volume source. For a provider-supplied local disk, set `localDisk.image` to the operating system image URL; do not set `volumeRef` on the same entry. See [Operating System Images](/iaas/architecture/os-images) for the image format.
 - `networkInterfaces` (`list`): Define a list of network interfaces present on the machine.
-- `ignitionRef` (`string`): Is a reference to a `Secret` containing the ignition YAML for the machine to boot up. If the `key` value is empty, the `DefaultIgnitionKey=ignition` will be used as a fallback.
+- `ignitionRef` (`SecretKeySelector`): Is a reference to a `Secret` containing the ignition YAML for the machine to boot up. If its `key` value is empty, `ignition.yaml` is used as a fallback.
 
 Detailed e2e examples on `Machine` creation with ephemeral/non-ephemeral `Volume` and `NetworkInterface`
 - [Machine with ephemeral resources](https://github.com/ironcore-dev/ironcore/tree/main/config/samples/e2e/machine-with-ephemeral-resources)

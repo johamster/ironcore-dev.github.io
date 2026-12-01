@@ -36,7 +36,7 @@ The format of a network providerID is as follows:
 - **Network peering process**: Network peering is a technique used to interleave two isolated networks, allowing members of both networks to communicate with each other as if they were in the same networking domain.
     - Information related to the referenced `Network` to be paired with is retrieved from the `peering` part of the spec.
     - Validation is done to see if both Networks have specified a matching peering item (i.e. reference each other via `networkRef`) to mutually accept the peering.
-    - The `binding` phase of a `spec.peerings` item is reflected in a corresponding `status.peerings` item with the same name. The phase can either be `Pending`, meaning there is no active peering or `Bound` meaning the peering as described in the `spec.peerings` item is in place.
+    - The state of a `spec.peerings` item is reflected in a corresponding `status.peerings` item with the same name. `Pending` means the peering is not applied, `Ready` means it is in place, and `Error` means reconciliation failed.
 
 
 After successful reconciliation, the IronCore `Network` resource gets updated with `providerID`, `incomingpeerings` and `status`.
@@ -50,7 +50,7 @@ spec:
   peerings:
     - name: peering1
       networkRef:
-      - name: network-sample2
+        name: network-sample2
   incomingPeerings:
     - name: network-sample2
   providerID: ironcore-net://ironcore-net-system/15e43205-3cfe-4b27-a29c-4ade42b94fca/11621310/292f19b4-2ff4-41e8-b324-075550340786
@@ -170,7 +170,7 @@ spec:
 ```
 
 ### Key Fields
-- `type` (`string`): This represents a `NATGateway` type that allocates and routes a stable public IP. The supported value for type is `public`
+- `type` (`string`): This represents a `NATGateway` type that allocates and routes a stable public IP. The supported value for type is `Public`.
 - `ipFamily` (`string`): `IPFamily` is the IP family of the `NATGateway`. Supported values for IPFamily are `IPv4` and `IPv6`.
 - `portsPerNetworkInterface` (`int32`): This Specifies the number of ports allocated per network interface and controls how many simultaneous connections can be handled per interface. If empty, 2048 (DefaultPortsPerNetworkInterface) is the default.
 - `networkRef` (`string`): It represents which network this `NATGateway` serves.
@@ -180,8 +180,7 @@ After reconciling all `NATGateways`, the status gets updated with the correspond
 ```yaml
 status:
   ips:
-  - name: ip1
-    ip: 10.0.0.1
+  - 10.0.0.1
 ```
 
 ## LoadBalancer
@@ -295,8 +294,8 @@ spec:
         kind: LoadBalancer
         matchLabels:
           app: web
-    # Ports always have to be specified. Only traffic matching the ports
-    # will be allowed.
+    # If ports is omitted or empty, this rule matches all ports. If one or
+    # more entries are present, only matching ports are allowed.
     ports:
     - protocol: TCP
       port: 5432

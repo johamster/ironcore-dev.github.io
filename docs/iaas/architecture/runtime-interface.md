@@ -31,6 +31,7 @@ service MachineRuntime {
     rpc UpdateMachinePower(UpdateMachinePowerRequest) returns (UpdateMachinePowerResponse);
     rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse) {};
     rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse) {};
+    rpc UpdateVolume(UpdateVolumeRequest) returns (UpdateVolumeResponse) {};
     rpc AttachNetworkInterface(AttachNetworkInterfaceRequest) returns (AttachNetworkInterfaceResponse);
     rpc DetachNetworkInterface(DetachNetworkInterfaceRequest) returns (DetachNetworkInterfaceResponse);
 
@@ -42,9 +43,9 @@ service MachineRuntime {
 
 The general idea is that a `machinepoollet` ensures that the API level dependencies are met. For example, a `Machine`'s `Volume` which is used as a root disk is in the state `Available`. If those prerequisites are met, the `poollet` will call the corresponding `CreateMachine` method of the `RuntimeInterface` to create the `Machine` resource.
 
-The `ListMachines` and `Status` methods are used to retrieve a list of all `Machine` instances managed by the provider. 
-The result of those methods is then used to propagate `Machine` state changes. Those methods are periodically called by 
-the `machinepoollet`.
+The `ListMachines` method retrieves the `Machine` instances managed by the provider and is used to propagate
+`Machine` state changes. The `Status` method reports runtime status and the available `MachineClass` capabilities;
+it does not list Machine instances. Both methods are periodically called by the `machinepoollet`.
 
 Additionally, the `machinepoollet` invokes the `AttachVolume`/`DetachVolume` or `AttachNetworkInterface`/`DetachNetworkInterface` 
 methods to attach volumes or network interfaces to a `Machine` if a change in the `Machine` `spec` is detected.
@@ -63,6 +64,9 @@ service VolumeRuntime {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse) {};
   rpc ExpandVolume(ExpandVolumeRequest) returns (ExpandVolumeResponse) {};
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse) {};
+  rpc CreateVolumeSnapshot(CreateVolumeSnapshotRequest) returns (CreateVolumeSnapshotResponse) {};
+  rpc DeleteVolumeSnapshot(DeleteVolumeSnapshotRequest) returns (DeleteVolumeSnapshotResponse) {};
+  rpc ListVolumeSnapshots(ListVolumeSnapshotsRequest) returns (ListVolumeSnapshotsResponse) {};
 
   rpc Status(StatusRequest) returns (StatusResponse) {};
 }

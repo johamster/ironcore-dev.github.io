@@ -32,7 +32,7 @@ metadata:
   name: child-prefix
 spec:
   ipFamily: IPv4
-  prefixLength: 9
+  prefixLength: 25
   parentSelector:
     matchLabels:
       root-prefix: customer-1

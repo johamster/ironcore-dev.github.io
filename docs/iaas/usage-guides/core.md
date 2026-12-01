@@ -33,6 +33,8 @@ spec:
 - `hard` (`ResourceList`): Is a `ResourceList` of the strictly enforced number of resources. `ResourceList` is a list of ResourceName alongside their resource quantity.
 - `scopeSelector` (`ResourceScopeSelector`): scopeSelector selects the resources that are subject to this quota. 
 
-::: tip 
-By using `scopeSelectors`, only certain resources like CPU and memory may be tracked.
+::: tip
+Use `scopeSelector` to filter which Machines, Volumes, or Buckets are counted, for example by their
+`MachineClass`, `VolumeClass`, or `BucketClass`. Select the resource dimensions to account for, such as
+CPU, memory, storage, TPS, or IOPS, with keys in `spec.hard`.
 :::

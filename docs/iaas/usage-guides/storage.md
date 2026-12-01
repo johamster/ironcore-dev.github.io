@@ -109,8 +109,10 @@ spec:
 
 ### Key Fields:
 - `bucketClassRef` (`string`):
-    - Mandatory field
-    - `BucketClassRef` is the `BucketClass` of a bucket
+    - Required for scheduling through IronCore's built-in Bucket scheduler.
+    - It may be omitted when an external controller provisions the Bucket. In that mode,
+      `bucketPoolRef`, `bucketPoolSelector`, and tolerations must also be omitted.
+    - `BucketClassRef` is the `BucketClass` of a bucket.
 
 - `bucketPoolRef` (`string`):
     - Optional field
@@ -152,7 +154,7 @@ capabilities:
 
 - **BucketClass Definition**: Create a `BucketClass` to set storage properties based on resource capabilities.
 - **Associate with buckets**: Link a `BucketClass` to a `Bucket` using a reference in the Bucket resource.
-- **Dynamic configuration**: Update the `BucketClass` to modify storage properties for all its Buckets.
+- **Immutable capabilities**: `BucketClass.capabilities` cannot be changed after creation. Define and select another class when a different capability profile is needed.
 
 ## BucketPool
 
